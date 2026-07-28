@@ -1,20 +1,24 @@
-# Blender 临时配置
+# 临时配置
 .blender_config_tmp/
+__pycache__/
+*.pyc
+*.pyo
 
 # Blender 自动备份
 *.blend1
 *.blend2
 
-# Python 缓存
-__pycache__/
-*.pyc
-*.pyo
+# 中间输出（由脚本生成，已拷贝到 resource/）
+_internal/output/
+_internal/skybox/
 
-# 输出目录（由脚本生成）
-output/
-skybox/
+# 最终输出
+resource/
 
-# Reasonix 配置
+# 输入图片（用户自行放入）
+input/
+
+# Reasonix
 .reasonix/
 reasonix.toml
 
@@ -22,9 +26,8 @@ reasonix.toml
 Thumbs.db
 .DS_Store
 
-# Blender 便携包（太大，不推送到 GitHub）
-blender-5.1.2-windows-x64/
+# Blender 便携包（太大）
+_internal/blender-5.1.2-windows-x64/
 
-# 输入图片（用户数据）
-input/
+# 临时脚本
 ._*.py
