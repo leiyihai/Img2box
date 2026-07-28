@@ -2,14 +2,16 @@
 一键烘焙 → 切图 → 输出到 resource/
 
 用法：
+    pip install -r requirements.txt
     python run_all.py
 
 流程：
-    1. 检查 input/ 中有且只有 1 张 PNG
-    2. 调用 Blender 烘焙 → _internal/output/xxx.png
-    3. 裁剪 4×3 网格 → _internal/skybox/{right,left,top,bottom,front,back}.png
-    4. 复制结果到 resource/（烘焙图 + 6 个面）
-    5. 打开 _internal/preview_box.blend 即可预览
+    1. 检查环境（Blender + Python 依赖）
+    2. 检查 input/ 中有且只有 1 张 PNG
+    3. 调用 Blender 烘焙 → _internal/output/xxx.png
+    4. 裁剪 4×3 网格 → _internal/skybox/{right,left,top,bottom,front,back}.png
+    5. 复制结果到 resource/（烘焙图 + 6 个面）
+    6. 打开 _internal/preview_box.blend 即可预览
 """
 
 import shutil
@@ -23,7 +25,8 @@ RESOURCE_DIR = ROOT_DIR / "resource"
 INTERNAL_DIR = ROOT_DIR / "_internal"
 OUTPUT_DIR = INTERNAL_DIR / "output"
 SKYBOX_DIR = INTERNAL_DIR / "skybox"
-BLENDER_EXE = INTERNAL_DIR / "blender-5.1.2-windows-x64" / "blender.exe"
+BLENDER_DIR = INTERNAL_DIR / "blender-5.1.2-windows-x64"
+BLENDER_EXE = BLENDER_DIR / "blender.exe"
 BLEND_FILE = INTERNAL_DIR / "hdri2box.blend"
 BAKE_SCRIPT = INTERNAL_DIR / "bake_skybox.py"
 SPLIT_SCRIPT = INTERNAL_DIR / "split_skybox.py"
@@ -35,7 +38,47 @@ def step(msg: str):
     print(f"{'='*50}")
 
 
+def check_env() -> bool:
+    """检查运行环境，返回是否通过"""
+    ok = True
+
+    # 检查 Blender
+    if not BLENDER_EXE.exists():
+        print("!! 缺少 Blender 便携包")
+        print(f"   期待路径: {BLENDER_DIR}")
+        print(f"   请从 https://www.blender.org/download/ 下载")
+        print(f"   Blender 5.1.2 或更新版本")
+        print(f"   下载后解压到: {BLENDER_DIR}")
+        print()
+        ok = False
+    else:
+        print(f"  [OK] Blender: {BLENDER_DIR.name}/")
+
+    # 检查 Python 依赖
+    deps = {
+        "imageio": "pip install imageio",
+        "PIL": "pip install Pillow",
+        "numpy": "pip install numpy",
+    }
+    for mod_name, install_cmd in deps.items():
+        try:
+            __import__(mod_name)
+            print(f"  [OK] {mod_name}")
+        except ImportError:
+            print(f"  [!!] {mod_name} 未安装，请运行: {install_cmd}")
+            ok = False
+
+    return ok
+
+
 def main():
+    # ── 0. 环境检查 ──
+    step("0/5  检查运行环境")
+    if not check_env():
+        print(f"\n环境不满足，请先安装依赖")
+        print(f"  pip install -r requirements.txt")
+        return 1
+
     # ── 1. 检查 input ──
     step("1/5  检查输入")
     if not INPUT_DIR.exists():
