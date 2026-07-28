@@ -12,6 +12,11 @@ __pycache__/
 
 # 输出目录（由脚本生成）
 output/
+skybox/
+
+# Reasonix 配置
+.reasonix/
+reasonix.toml
 
 # 系统文件
 Thumbs.db
@@ -22,3 +27,4 @@ blender-5.1.2-windows-x64/
 
 # 输入图片（用户数据）
 input/
+._*.py
