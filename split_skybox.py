@@ -28,8 +28,8 @@ SKYBOX_DIR = Path(__file__).resolve().parent / "skybox"
 KEEP = {
     2: "top",
     5: "left",
-    6: "right",
-    7: "front",
+    6: "front",
+    7: "right",
     8: "back",
     10: "bottom",
 }
