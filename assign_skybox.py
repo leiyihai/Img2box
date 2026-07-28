@@ -86,25 +86,22 @@ def main():
         tex_node.image = img
         tex_node.interpolation = 'Linear'
 
-        # Emission 节点 (强度=1)
-        emit = nodes.new(type='ShaderNodeEmission')
-        emit.inputs['Strength'].default_value = 1.0
-        links.new(tex_node.outputs['Color'], emit.inputs['Color'])
-
         # Principled BSDF (Roughness=1, Metallic=0)
         bsdf = nodes.new(type='ShaderNodeBsdfPrincipled')
         bsdf.inputs['Roughness'].default_value = 1.0
         bsdf.inputs['Metallic'].default_value = 0.0
 
-        # Mix Shader: Emission + BSDF
-        mix = nodes.new(type='ShaderNodeMixShader')
-        links.new(emit.outputs['Emission'], mix.inputs[1])  # 第一个着色器
-        links.new(bsdf.outputs['BSDF'], mix.inputs[2])      # 第二个着色器
+        # 贴图颜色连到 Base Color（让材质预览能看到颜色）
+        links.new(tex_node.outputs['Color'], bsdf.inputs['Base Color'])
+
+        # 贴图颜色连到自发光（强度=1）
+        bsdf.inputs['Emission Strength'].default_value = 1.0
+        links.new(tex_node.outputs['Color'], bsdf.inputs['Emission Color'])
 
         out = nodes.new(type='ShaderNodeOutputMaterial')
-        links.new(mix.outputs['Shader'], out.inputs['Surface'])
+        links.new(bsdf.outputs['BSDF'], out.inputs['Surface'])
 
-        # 赋材质到材质槽（每个方向一个材质槽）
+        # 赋材质到材质槽
         idx = ["right","left","top","bottom","front","back"].index(face_name)
         if idx < len(mesh.materials):
             mesh.materials[idx] = mat
@@ -118,6 +115,10 @@ def main():
         print(f"  {face_name}: {tex_path}")
 
     print(f"\n完成! 已将贴图分配给 Cube 的 6 个面")
+
+    # 在同一个进程内保存
+    bpy.ops.wm.save_mainfile()
+    print(f"已保存 {bpy.data.filepath}")
 
 main()
 '''
@@ -167,21 +168,9 @@ def assign(skybox_dir: Path):
                     print(f"  !! {s}")
             return False
 
-        # 保存 .blend 文件
-        bpy_save = '''
-import bpy
-bpy.ops.wm.save_mainfile()
-'''
-        sp2 = ROOT_DIR / "._save_blend.py"
-        with open(sp2, "w", encoding="utf-8") as f:
-            f.write(bpy_save)
-
-        subprocess.run(
-            [str(BLENDER_EXE), str(BLEND_FILE), "--background", "--python", str(sp2)],
-            capture_output=True, env=env, timeout=30,
-        )
-        if sp2.exists(): sp2.unlink()
-        print(f"  已保存: {BLEND_FILE.name}")
+        # 保存已在 Blender 内部脚本中完成
+        if "已保存" in (result.stdout or ""):
+            print(f"  OK 已保存: {BLEND_FILE.name}")
         return True
 
     except Exception as e:
