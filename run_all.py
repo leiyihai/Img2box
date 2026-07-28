@@ -137,9 +137,22 @@ def main():
 
     # ── 5. 复制到 resource ──
     step("5/5  复制到 resource")
-    if RESOURCE_DIR.exists():
-        shutil.rmtree(RESOURCE_DIR)
-    RESOURCE_DIR.mkdir(parents=True, exist_ok=True)
+
+    def clear_dir(d: Path):
+        """清空目录内容（绕过文件锁问题）"""
+        if d.exists():
+            for f in d.iterdir():
+                try:
+                    if f.is_file():
+                        f.unlink()
+                    else:
+                        shutil.rmtree(f)
+                except OSError:
+                    pass
+        else:
+            d.mkdir(parents=True, exist_ok=True)
+
+    clear_dir(RESOURCE_DIR)
 
     # 复制烘焙图
     if output_png.exists():
@@ -157,10 +170,31 @@ def main():
             kb = dst.stat().st_size / 1024
             print(f"  {name}.png → resource/  ({kb:.0f} KB)")
 
+    # ── 6. 额外复制 resource_bedwars（front/back 互换）──
+    BEDWARS_DIR = ROOT_DIR / "resource_bedwars"
+    clear_dir(BEDWARS_DIR)
+
+    bedwars_map = {
+        "top": "top",
+        "left": "left",
+        "front": "back",    # 格06 → back
+        "right": "right",
+        "back": "front",    # 格08 → front
+        "bottom": "bottom",
+    }
+    for src_name, dst_name in bedwars_map.items():
+        src = SKYBOX_DIR / f"{src_name}.png"
+        if src.exists():
+            dst = BEDWARS_DIR / f"{dst_name}.png"
+            shutil.copy2(src, dst)
+            kb = dst.stat().st_size / 1024
+            print(f"  {src_name}.png → resource_bedwars/{dst_name}.png  ({kb:.0f} KB)")
+
     print(f"\n{'='*50}")
     print(f"  全部完成！")
     print(f"  input : {input_file.name}")
-    print(f"  resource: 烘焙图 + 6 个天空盒面")
+    print(f"  resource      : 烘焙图 + 6 个天空盒面（标准版）")
+    print(f"  resource_bedwars: 6 个天空盒面（front/back 互换版）")
     print(f"  预览  : 打开 _internal/preview_box.blend")
     print(f"{'='*50}")
     return 0

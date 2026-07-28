@@ -14,6 +14,7 @@ _internal/skybox/
 
 # 最终输出
 resource/
+resource_bedwars/
 
 # 输入图片（用户自行放入）
 input/
