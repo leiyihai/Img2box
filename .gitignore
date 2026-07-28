@@ -1,0 +1,24 @@
+# Blender 临时配置
+.blender_config_tmp/
+
+# Blender 自动备份
+*.blend1
+*.blend2
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+
+# 输出目录（由脚本生成）
+output/
+
+# 系统文件
+Thumbs.db
+.DS_Store
+
+# Blender 便携包（太大，不推送到 GitHub）
+blender-5.1.2-windows-x64/
+
+# 输入图片（用户数据）
+input/
