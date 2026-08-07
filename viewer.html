@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>天空盒预览器</title>
+<style>
+    * { margin: 0; padding: 0; }
+    body { overflow: hidden; background: #111; }
+    canvas { display: block; }
+    #info {
+        position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+        color: #fff; font-family: "Microsoft YaHei", sans-serif; font-size: 13px;
+        background: rgba(0,0,0,0.55); padding: 8px 18px; border-radius: 20px;
+        pointer-events: none; z-index: 10; white-space: nowrap;
+        letter-spacing: 0.5px;
+    }
+    #hint {
+        position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+        color: rgba(255,255,255,0.6); font-family: "Microsoft YaHei", sans-serif;
+        font-size: 12px; background: rgba(0,0,0,0.35); padding: 6px 14px;
+        border-radius: 16px; pointer-events: none; z-index: 10;
+    }
+</style>
+</head>
+<body>
+<div id="info">🖱 拖拽旋转视角 · 滚轮缩放 · 右键平移</div>
+<div id="hint">相机位于天空盒中心</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+<script>
+// ── 配置：贴图目录（相对 viewer.html） ──
+const TEX_DIR = 'resource/';
+// 材质顺序：BoxGeometry 为 +X,-X,+Y,-Y,+Z,-Z
+const FACE_FILES = ['right.png', 'left.png', 'top.png', 'bottom.png', 'front.png', 'back.png'];
+
+// ── 场景 ──
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(window.devicePixelRatio);
+document.body.appendChild(renderer.domElement);
+
+// ── 天空盒 ──
+const loader = new THREE.TextureLoader();
+const materials = FACE_FILES.map(file => {
+    return new THREE.MeshBasicMaterial({
+        map: loader.load(TEX_DIR + file),
+        side: THREE.BackSide,   // 从内部看
+        depthWrite: false,
+    });
+});
+const skyGeo = new THREE.BoxGeometry(500, 500, 500);
+const skybox = new THREE.Mesh(skyGeo, materials);
+scene.add(skybox);
+
+// ── 轨道控制器（相机固定在原点，只旋转） ──
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+camera.position.set(0, 0, 0.1);          // 相机在中心附近
+controls.target.set(0, 0, 0);            // 看向中心
+controls.enableZoom = true;
+controls.zoomSpeed = 0.8;
+controls.rotateSpeed = 0.9;
+controls.enableDamping = true;           // 惯性
+controls.dampingFactor = 0.08;
+controls.minDistance = 0.05;             // 限制缩放范围，防止穿过盒子
+controls.maxDistance = 5;
+
+// ── 加载状态 ──
+let loaded = 0;
+materials.forEach((m, i) => {
+    loader.load(TEX_DIR + FACE_FILES[i], tex => {
+        m.map = tex;
+        m.needsUpdate = true;
+        loaded++;
+        if (loaded === 6) {
+            document.getElementById('info').textContent = '✅ 天空盒已加载 · 拖拽旋转查看';
+        }
+    }, undefined, () => {
+        document.getElementById('info').textContent = `⚠ 加载失败: ${FACE_FILES[i]}（请先运行 run_all.py 生成贴图）`;
+    });
+});
+
+// ── 动画循环 ──
+function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+}
+animate();
+
+// ── 窗口自适应 ──
+window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>
